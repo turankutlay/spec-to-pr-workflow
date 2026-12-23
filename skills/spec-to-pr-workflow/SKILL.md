@@ -24,7 +24,7 @@ dropped and never replaced by a later check ("CI will catch it").
 Read the `## Delivery workflow` section of the project's CLAUDE.md: base
 branch, pre-push commands and how to run them when the local runtime is the
 wrong version, how to start the application and its clients, test accounts,
-test environment, how external services are faked in tests, tracker, and how
+test environment, how external services are faked in tests, tracker, any security-review model/data-handling/budget policy, and how
 the project rates risk. If the section is missing, ask the owner once and offer
 to add it (template: `settings-template.md` next to this skill).
 
@@ -80,13 +80,71 @@ Three things make this checkable:
 |---|---|---|---|---|
 | Plan | One line in the PR description | Short; goes in the PR description | Written; one independent review against the code; sent to the owner, then continue | Written; independent reviews of spec fit and of design; **owner approves before building**, and so does each person on the spec's sign-off list for their area |
 | Independent quality review (above) | None: the owner's PR review is the review | Once, on the full diff | Once, on the full diff, plus a run of the `code-review` skill at high effort with `--fix`, targeted at this branch against the base branch | Per task and on the full diff by the most capable model, plus the same `code-review` run |
-| Security and privacy review | None | When the diff changes permissions or personal data | Same | Always, on the full diff, by an independent agent: who can read, change or trigger what, data in responses, logs, emails and third-party calls, abuse paths |
+| Security and privacy review | None | When the diff changes permissions or personal data | Same | Always, on the full diff, by an independent agent; prefer Mythos when authorized and available (see below) |
 | Tests and "Run it" | Quick pre-push commands; a screenshot if visible text changed | As in "Definition of done" | Same | Same, plus the full suite locally |
 | Gate table | Short form (below) | Full | Full | Full |
 
 Where the table names the `code-review` skill, invoke it; an inline bug hunt
 does not replace it. A Trivial PR that turns out to change behaviour is
 re-rated and gets the full gates.
+
+## Independent security and privacy review
+
+Keep the existing risk gate: every High-risk PR, and Low or Medium PRs
+that change permissions or personal data, need an independent security
+review. Treat authentication, authorization, tenant isolation, payments,
+sensitive data, externally reachable API changes and security-critical
+infrastructure as High risk when they introduce meaningful security
+exposure. A stronger model supplements, not replaces, tests, code-review,
+static/dependency checks or human sign-off.
+
+For this gate:
+
+1. Prefer the strongest authorized Claude Mythos model available to the
+   current reviewer, at an appropriate effort level, when the project's
+   data-handling rules and the owner's budget permit it. Use the supported
+   model selection mechanism in the current runtime; do not assume the
+   account has access or that a model alias resolves to Mythos. Respect
+   the project's configured model policy and access restrictions.
+2. If Mythos is unavailable, disallowed, or over the agreed budget, choose
+   the strongest authorized available model (for example Opus) for the
+   independent security review. Record why Mythos was not run. If a
+   project explicitly requires Mythos and it is unavailable, mark the
+   required gate not run and stop for the owner under the existing rules;
+   do not silently substitute. If no independent reviewer can run, the
+   security review is not run, never passed.
+3. Give the reviewer the base and head commit SHAs, full applicable diff,
+   relevant surrounding code, approved spec and threat model; do not
+   give it the author's conclusions. In a stack review the increment and
+   any security-sensitive interactions with lower PRs. Use an isolated
+   read-only review context and synthetic test data; never send secrets,
+   private vulnerability details, or live customer data to an
+   unauthorized destination. No production testing or unsanctioned
+   security testing.
+4. Review trust boundaries, who can read/change/trigger what, isolation
+   across identities and tenants, input validation, authentication and
+   authorization, data in responses/logs/email/third-party calls,
+   concurrency/replay, and abuse paths relevant to the change.
+   Require findings with severity, code evidence, preconditions,
+   impact and a minimal remediation/test recommendation. Verify findings
+   against code; fix confirmed in-scope findings, add regression tests,
+   rerun relevant tests and have an independent reviewer recheck fixes
+   on the final head. Do not publish sensitive exploit details in public
+   PRs; use the project's approved private disclosure channel.
+5. In the Security and privacy gate row, record requested model and actual
+   model that ran (from runtime evidence, such as a resolved model ID;
+   if unverifiable, say unknown), base/head reviewed, findings verified,
+   fixed and outstanding, re-review result and regression test evidence.
+   Label fallback honestly. A model request, silent substitution,
+   unverified model identity or missing result is not proof of a Mythos
+   review. An unresolved finding or required check that could not run
+   follows the existing stop rules.
+
+Example: a High-risk authorization PR reviewed by an available authorized
+Mythos model reports the actual model ID and reviewed head; a teammate
+without Mythos reports the authorized fallback model and the reason.
+Both still need independent findings, fixes, regression tests and the
+existing owner merge gate.
 
 ## Definition of done
 
@@ -215,7 +273,7 @@ stands, at the moment it changes. Do this without being asked.
 | Tests and pre-push checks | <style, lint, gates: passed, where; tests run locally and why those; full suite: CI result, or local for High risk or cross-cutting; external services faked> |
 | Run it | <contract kept: the pinning tests, passing on base and branch / contract changed: entry points exercised, in which client, what was seen / no application code> |
 | Open-PR check | <PRs read; conflicts or none> |
-| Security and privacy | <independent review: findings and fixes / not needed, why> |
+| Security and privacy | <requested/actual reviewer model, reviewed base/head, Mythos fallback/not run reason if applicable, findings/fixes, re-review and regression evidence / not needed, why> |
 | Launch and monitoring | <flag and stage; logs, metrics and alerts added and the error budget they watch; clean-up card for any flag or deprecated field; decision records linked / no user-facing change> |
 | Runtime before and after | <numbers / no script, query or hot path changed> |
 | Rollback | <how to revert; what breaks if only part is deployed> |

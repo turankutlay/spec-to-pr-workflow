@@ -8,6 +8,7 @@ Claude asks for these once.
 
 - **Base branch:** <base branch>. <production branch and how it is updated>.
 - **Branch names:** <branch naming rule>.
+- **Security review model (optional):** <authorized preferred model, e.g. Mythos when available; whether required or fallback permitted; source-code data-handling and review budget limits. Never include API keys>.
 - **Risk:** <areas that are always High here, e.g. payments, auth; anything the project rates differently>.
 - **Pre-push commands:** <style, lint, static analysis, gates, the tests for the change>.
 - **Wrong local runtime:** <how to run the commands in Docker or another runtime>.
