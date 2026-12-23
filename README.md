@@ -113,6 +113,16 @@ item moved, and a short message naming anything that needs your decision.
 
 Or type `/spec-to-pr-workflow:spec-to-pr-workflow` followed by the task.
 
+## Security review model
+
+High-risk PRs prefer an authorized Mythos model for the independent
+security and privacy gate when available and permitted by project policy,
+data-handling rules and budget. Mythos access is optional: other users
+use the strongest authorized fallback and record the actual reviewer model
+and fallback reason in the PR gate table. Projects may explicitly require
+Mythos; an unavailable required review is not a pass. Existing code review,
+tests and owner merge approval still apply.
+
 ## Requirements
 
 - Claude Code with subagents (the Agent tool) and, if your version has it,
